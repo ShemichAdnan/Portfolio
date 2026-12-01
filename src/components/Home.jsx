@@ -1,7 +1,7 @@
 import React from 'react'
 import { motion } from 'framer-motion'
 import { Github, Linkedin, Mail, ArrowDown } from 'lucide-react'
-import profilePhoto from '../assets/slikaaa.jpg'
+import profilePhoto from '../assets/Slikaaa.jpg'
 import resume from '../assets/AdnanSemic-CV.pdf'
 
 const Home = () => {

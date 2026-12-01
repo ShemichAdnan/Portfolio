@@ -1,21 +1,5 @@
-import React from 'react'
-import { motion } from 'framer-motion'
-import { 
-  Globe, 
-  Coffee, 
-  Code2, 
-  FileCode, 
-  Palette, 
-  Code, 
-  Terminal, 
-  Hash, 
-  Smartphone, 
-  Figma, 
-  Video, 
-  Box,
-  Brain,
-  Database
-} from 'lucide-react'
+import { motion as Motion, useReducedMotion } from 'framer-motion'
+import { Coffee, Code2, FileCode, Palette, Code, Terminal, Hash, Figma, Video, Brain } from 'lucide-react'
 
 const skills = [
   { id: 1, name: 'JavaScript', icon: Code, },
@@ -32,159 +16,74 @@ const skills = [
 ]
 
 const Skills = () => {
-  const getColumnPosition = (index) => {
-    const isLeft = index % 2 === 0
-    const rowIndex = Math.floor(index / 2)
-    const verticalSpacing = 110
-    const horizontalOffset = 280
-    
-    return {
-      x: isLeft ? -horizontalOffset : horizontalOffset,
-      y: (rowIndex * verticalSpacing) - ((skills.length / 2) * verticalSpacing) / 2 + 60,
-      delay: index * 0.08,
-      isLeft,
-    }
-  }
+  const reduceMotion = useReducedMotion()
+  const enter = reduceMotion ? false : { opacity: 0, y: 12 }
 
   return (
     <section id="skills" className="skills-column-section">
       <div className="skills-column-container">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
+        <Motion.div
+          initial={enter}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.8 }}
+          transition={{ duration: 0.3 }}
           className="skills-column-header"
         >
           <h2 className="section-title">Skills & Technologies</h2>
           <p className="skills-column-subtitle">
             A comprehensive overview of the technologies and tools I work with to bring ideas to life.
           </p>
-        </motion.div>
+        </Motion.div>
 
-        <div className="skills-column-display">
-          <motion.div
-            initial={{ scale: 0, opacity: 0 }}
-            whileInView={{ scale: 1, opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, type: 'spring', stiffness: 100 }}
-            className="skills-brain-hub"
-          >
+        <Motion.div
+          className="skills-column-display"
+          initial={reduceMotion ? false : 'hidden'}
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.08 }}
+        >
+          <div className="skills-brain-hub">
             <div className="skills-brain-wrapper">
-              <motion.div
-                animate={{
-                  scale: [1, 1.2, 1],
-                  opacity: [0.5, 0.8, 0.5],
-                }}
-                transition={{
-                  duration: 3,
-                  repeat: Infinity,
-                  ease: 'easeInOut',
-                }}
-                className="skills-brain-glow"
-              />
-              
+              <div className="skills-brain-glow" />
               <div className="skills-brain-core">
                 <Brain className="skills-brain-icon" size={64} />
               </div>
             </div>
-          </motion.div>
+          </div>
 
           {skills.map((skill, index) => {
-            const position = getColumnPosition(index)
+            const isLeft = index % 2 === 0
+            const row = Math.floor(index / 2)
             const Icon = skill.icon
 
             return (
-              <motion.div
+              <Motion.div
                 key={skill.id}
-                initial={{
-                  x: 0,
-                  y: 0,
-                  opacity: 0,
-                  scale: 0,
+                variants={{
+                  hidden: { opacity: 0, y: 12 },
+                  visible: { opacity: 1, y: 0 },
                 }}
-                whileInView={{
-                  x: position.x,
-                  y: position.y,
-                  opacity: 1,
-                  scale: 1,
-                }}
-                viewport={{ once: true }}
-                transition={{
-                  duration: 0.6,
-                  delay: position.delay,
-                  type: 'spring',
-                  stiffness: 120,
-                  damping: 15,
-                }}
+                transition={{ duration: 0.25, delay: row * 0.035 }}
                 className="skills-column-item"
+                style={{ '--skill-x': isLeft ? '-280px' : '280px', '--skill-y': `${row * 110 - 242.5}px` }}
               >
-                <motion.div
-                  whileHover={{ 
-                    scale: 1.1,
-                    zIndex: 50,
-                  }}
-                  transition={{ duration: 0.3, type: 'spring', stiffness: 300 }}
-                  className="skills-column-card-wrapper"
-                >
-                  <div className="skills-column-card-container">
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      whileHover={{ opacity: 1 }}
-                      className={`skills-column-glow ${skill.color}`}
-                    />
-                    
-                    <div className="skills-column-card">
-                      <div className="skills-column-content">
-                        <motion.div 
-                          className={`skills-column-icon-wrapper ${skill.color}`}
-                          whileHover={{
-                            boxShadow: '0 0 20px rgba(255, 107, 53, 0.5)',
-                          }}
-                        >
-                          <Icon className="skills-column-icon" size={20} />
-                        </motion.div>
-                        
-                        <p className="skills-column-name">
-                          {skill.name}
-                        </p>
-                      </div>
+                <div className="skills-column-card">
+                  <div className="skills-column-content">
+                    <div className="skills-column-icon-wrapper">
+                      <Icon className="skills-column-icon" size={20} />
                     </div>
+                    <p className="skills-column-name">{skill.name}</p>
                   </div>
-
-                  <motion.div
-                    initial={{ scaleX: 0 }}
-                    whileHover={{ scaleX: 1 }}
-                    transition={{ duration: 0.3 }}
-                    className={`skills-connection-line ${position.isLeft ? 'left' : 'right'}`}
-                    style={{
-                      width: Math.abs(position.x) - 100,
-                    }}
-                  />
-                </motion.div>
-
-                <motion.div
-                  animate={{
-                    y: [0, -8, 0],
-                  }}
-                  transition={{
-                    duration: 3 + (index % 3),
-                    repeat: Infinity,
-                    ease: 'easeInOut',
-                    delay: index * 0.2,
-                  }}
-                  className="skills-float-animation"
-                />
-              </motion.div>
+                </div>
+              </Motion.div>
             )
           })}
-        </div>
+        </Motion.div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
+        <Motion.div
+          initial={enter}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ delay: 0.5 }}
+          transition={{ duration: 0.3 }}
           className="skills-column-footer"
         >
           <div className="skills-footer-card">
@@ -194,7 +93,7 @@ const Skills = () => {
               and best practices. 
             </p>
           </div>
-        </motion.div>
+        </Motion.div>
       </div>
     </section>
   )

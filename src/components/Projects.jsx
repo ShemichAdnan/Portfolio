@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react'
-import { motion, useMotionValue, animate } from 'framer-motion'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { animate, motion as Motion, useInView, useMotionValue, useReducedMotion } from 'framer-motion'
 import { Github, ExternalLink } from 'lucide-react'
-import LessonsImg from '../assets/Lessons.png';
-import calculatorAppImg from '../assets/calculatorApp.png';
-import ECOllectImg from '../assets/ecollect.png';
-import ASHEImg from '../assets/ashe.png';
-import LEAPImg from '../assets/leap.png';
+import calculatorAppImg from '../assets/calculatorApp.png'
+import ECOllectImg from '../assets/ECOllect.webp'
+import ASHEImg from '../assets/ASHE.png'
+import LEAPImg from '../assets/LEAP.png'
+
 const projectsData = [
   {
     id: 1,
@@ -49,188 +49,200 @@ const projectsData = [
   }
 ]
 
+const totalProjects = projectsData.length
+const extendedProjects = [...projectsData, ...projectsData, ...projectsData]
+const getProjectIndex = (slot) => ((slot % totalProjects) + totalProjects) % totalProjects
+
 const Projects = () => {
   const [currentIndex, setCurrentIndex] = useState(0)
-  const [isPaused, setIsPaused] = useState(false)
+  const [isHovered, setIsHovered] = useState(false)
+  const [hasFocus, setHasFocus] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
+  const [cardStep, setCardStep] = useState(0)
+  const viewportRef = useRef(null)
+  const trackRef = useRef(null)
+  const isInView = useInView(viewportRef)
+  const reduceMotion = useReducedMotion()
   const x = useMotionValue(0)
 
-  const cardWidth = 420
-  const totalProjects = projectsData.length
-  
-  const extendedProjects = [...projectsData, ...projectsData, ...projectsData]
+  useEffect(() => {
+    const track = trackRef.current
+    const [first, second] = track.children
+    let previousStep = 0
+    const observer = new ResizeObserver(() => {
+      const step = second.getBoundingClientRect().left - first.getBoundingClientRect().left
+      if (step <= 0 || Math.abs(step - previousStep) < 0.01) return
+
+      const index = previousStep ? getProjectIndex(Math.round(-x.get() / previousStep)) : 0
+      x.stop()
+      x.jump(-(totalProjects + index) * step)
+      previousStep = step
+      setCardStep(step)
+      setCurrentIndex(index)
+    })
+    observer.observe(first)
+    observer.observe(track)
+    return () => {
+      observer.disconnect()
+      x.stop()
+    }
+  }, [x])
+
+  const snapTo = useCallback((slot) => {
+    if (!cardStep) return
+
+    const index = getProjectIndex(slot)
+    setCurrentIndex(index)
+    animate(x, -slot * cardStep, {
+      duration: reduceMotion ? 0 : 0.35,
+      ease: [0.25, 0.1, 0.25, 1],
+      onComplete: () => {
+        const middleSlot = totalProjects + index
+        if (slot !== middleSlot) x.jump(-middleSlot * cardStep)
+      },
+    })
+  }, [cardStep, reduceMotion, x])
 
   useEffect(() => {
-    let rafId
-    let last = performance.now()
-    const speed = 60
-    const currentIndexRef = { value: currentIndex }
+    if (!cardStep || !isInView || isHovered || hasFocus || isDragging || reduceMotion) return
 
-    const loop = (now) => {
-      const dt = (now - last) / 1000
-      last = now
-
-      if (!isPaused && !isDragging) {
-        let next = x.get() - speed * dt
-        const resetPoint = -totalProjects * cardWidth * 2
-        if (next <= resetPoint) {
-          next += totalProjects * cardWidth
-        }
-
-        x.set(next)
-
-        const scrolled = Math.round(Math.abs(next / cardWidth))
-        const active = scrolled % totalProjects
-        if (active !== currentIndexRef.value) {
-          currentIndexRef.value = active
-          setCurrentIndex(active)
-        }
+    const timer = window.setInterval(() => {
+      if (!document.hidden && !x.isAnimating()) {
+        snapTo(Math.round(-x.get() / cardStep) + 1)
       }
-
-      rafId = requestAnimationFrame(loop)
-    }
-
-    rafId = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(rafId)
-  }, [isPaused, isDragging, totalProjects, x])
+    }, 3500)
+    return () => window.clearInterval(timer)
+  }, [cardStep, currentIndex, hasFocus, isDragging, isHovered, isInView, reduceMotion, snapTo, x])
 
   const handleDragEnd = () => {
     setIsDragging(false)
-    const currentX = x.get()
-    const closestIndex = Math.round(-currentX / cardWidth)
-    
-    animate(currentX, -closestIndex * cardWidth, {
-      duration: 0.4,
-      ease: [0.25, 0.1, 0.25, 1],
-      onUpdate: (latest) => {
-        x.set(latest)
-        const scrolled = Math.abs(latest / cardWidth)
-        const activeIndex = Math.round(scrolled) % totalProjects
-        setCurrentIndex(activeIndex)
-      },
-    })
+    if (cardStep) snapTo(Math.round(-x.get() / cardStep))
   }
 
   const goToProject = (index) => {
-    const currentX = x.get()
-    const currentScrolled = Math.abs(currentX / cardWidth)
-    const currentSet = Math.floor(currentScrolled / totalProjects)
-    const targetPosition = -(currentSet * totalProjects + index) * cardWidth
-    
-    animate(currentX, targetPosition, {
-      duration: 0.6,
-      ease: [0.25, 0.1, 0.25, 1],
-      onUpdate: (latest) => {
-        x.set(latest)
-      },
-      onComplete: () => {
-        setCurrentIndex(index)
-      },
-    })
+    if (!cardStep) return
+
+    const position = -x.get() / cardStep
+    const slots = index === 0 ? [0, totalProjects, 2 * totalProjects] : [index, totalProjects + index]
+    const nearestSlot = slots.reduce((nearest, slot) =>
+      Math.abs(slot - position) < Math.abs(nearest - position) ? slot : nearest
+    )
+    snapTo(nearestSlot)
   }
 
   return (
     <section id="projects" className="section projects-carousel">
-      <div className="projects-container">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
+      <div
+        className="projects-container"
+        onFocus={() => setHasFocus(true)}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setHasFocus(false)
+        }}
+      >
+        <Motion.div
+          initial={reduceMotion ? false : { opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.8 }}
+          transition={{ duration: 0.3 }}
           className="projects-header"
         >
           <h2 className="section-title">Featured Projects</h2>
           <p className="projects-subtitle">
             Here are some of my recent projects that showcase my skills and experience in web development.
           </p>
-        </motion.div>
+        </Motion.div>
 
-        <div 
+        <div
           className="carousel-wrapper"
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
         >
-          <div className="carousel-container">
-            <motion.div
-              drag="x"
+          <div className="carousel-container" ref={viewportRef}>
+            <Motion.div
+              ref={trackRef}
+              drag={cardStep ? 'x' : false}
               dragConstraints={{
-                left: -(extendedProjects.length - 1) * cardWidth,
+                left: -2 * totalProjects * cardStep,
                 right: 0,
               }}
-              dragElastic={0.1}
+              dragElastic={0}
+              dragMomentum={false}
               onDragStart={() => setIsDragging(true)}
               onDragEnd={handleDragEnd}
+              onPointerUp={() => {
+                if (!cardStep || isDragging || x.isAnimating()) return
+                const position = -x.get() / cardStep
+                if (Math.abs(position - Math.round(position)) > 0.01) snapTo(Math.round(position))
+              }}
               style={{ x }}
-              className="carousel-track"
+              className={`carousel-track${isDragging ? ' is-dragging' : ''}`}
             >
-              {extendedProjects.map((project, index) => (
-                <motion.div
-                  key={`${project.id}-${index}`}
-                  className="carousel-card"
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: (index % totalProjects) * 0.1 }}
-                >
-                  <motion.div
-                    whileHover={{ scale: 1.05, y: -10 }}
-                    transition={{ duration: 0.3 }}
-                    className="project-card-carousel"
-                  >
-                    <div className="project-image-wrapper">
-                      <div className="project-image-placeholder" style={{ backgroundImage: `url(${project.image})` }} />
-                      <div className="project-image-gradient" />
-                      {project.inProgress && (
-                        <div className="project-status-badge">
-                          In Progress
-                        </div>
-                      )}
-                      
-                      <div className="project-hover-links">
-                        {project.github && (
-                          <motion.a
-                            href={project.github}
-                            target="_blank"
-                            rel="noreferrer"
-                            whileHover={{ scale: 1.1 }}
-                            whileTap={{ scale: 0.95 }}
-                            onClick={(e) => e.stopPropagation()}
-                            className="project-link-icon"
-                            aria-label="View on GitHub"
-                          >
-                            <Github size={24} />
-                          </motion.a>
-                        )}
-                        {project.demo && (
-                          <motion.a
-                            href={project.demo}
-                            target="_blank"
-                            rel="noreferrer"
-                            whileHover={{ scale: 1.1 }}
-                            whileTap={{ scale: 0.95 }}
-                            onClick={(e) => e.stopPropagation()}
-                            className="project-link-icon"
-                            aria-label="View demo"
-                          >
-                            <ExternalLink size={24} />
-                          </motion.a>
-                        )}
-                      </div>
-                    </div>
+              {extendedProjects.map((project, index) => {
+                const isCopy = index < totalProjects || index >= 2 * totalProjects
+                const focusProject = (event) => {
+                  if (event.target.matches(':focus-visible')) snapTo(index)
+                }
 
-                    <div className="project-card-content">
-                      <h3 className="project-card-title">{project.title}</h3>
-                      <p className="project-card-description">{project.description}</p>
-                      <div className="project-tags">
-                        {project.tags.map((tag) => (
-                          <span key={tag} className="project-tag">{tag}</span>
-                        ))}
+                return (
+                  <div
+                    key={`${project.id}-${index}`}
+                    className="carousel-card"
+                    aria-hidden={isCopy}
+                  >
+                    <article className="project-card-carousel">
+                      <div className="project-image-wrapper">
+                        <img className="project-image" src={project.image} alt="" loading="lazy" decoding="async" draggable={false} />
+                        <div className="project-image-gradient" />
+                        {project.inProgress && (
+                          <div className="project-status-badge">
+                            In Progress
+                          </div>
+                        )}
+
+                        <div className="project-hover-links" onFocus={focusProject}>
+                          {project.github && (
+                            <a
+                              href={project.github}
+                              target="_blank"
+                              rel="noreferrer"
+                              draggable={false}
+                              tabIndex={isCopy ? -1 : undefined}
+                              className="project-link-icon"
+                              aria-label="View on GitHub"
+                            >
+                              <Github size={24} />
+                            </a>
+                          )}
+                          {project.demo && (
+                            <a
+                              href={project.demo}
+                              target="_blank"
+                              rel="noreferrer"
+                              draggable={false}
+                              tabIndex={isCopy ? -1 : undefined}
+                              className="project-link-icon"
+                              aria-label="View demo"
+                            >
+                              <ExternalLink size={24} />
+                            </a>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </motion.div>
-                </motion.div>
-              ))}
-            </motion.div>
+
+                      <div className="project-card-content">
+                        <h3 className="project-card-title">{project.title}</h3>
+                        <p className="project-card-description">{project.description}</p>
+                        <div className="project-tags">
+                          {project.tags.map((tag) => (
+                            <span key={tag} className="project-tag">{tag}</span>
+                          ))}
+                        </div>
+                      </div>
+                    </article>
+                  </div>
+                )
+              })}
+            </Motion.div>
           </div>
         </div>
 
@@ -238,36 +250,31 @@ const Projects = () => {
           {projectsData.map((project, index) => {
             const isActive = currentIndex === index
             return (
-              <motion.button
+              <Motion.button
                 key={project.id}
                 onClick={() => goToProject(index)}
                 whileHover={{ scale: 1.2 }}
                 whileTap={{ scale: 0.9 }}
                 className="carousel-dot-wrapper"
-                aria-label={`Go to project ${index + 1}`}
+                aria-label={`Go to ${project.title}`}
+                aria-current={isActive ? 'true' : undefined}
               >
                 <div className={`carousel-dot ${isActive ? 'active' : ''}`} />
                 {isActive && (
-                  <motion.div
+                  <Motion.div
                     layoutId="activeDot"
                     className="carousel-dot-glow"
                     transition={{ duration: 0.3 }}
                   />
                 )}
-              </motion.button>
+              </Motion.button>
             )
           })}
         </div>
 
-        <motion.div
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.5 }}
-          className="carousel-hint"
-        >
+        <div className="carousel-hint">
           <p>Drag to explore • Click dots to jump • Hover to pause</p>
-        </motion.div>
+        </div>
       </div>
     </section>
   )
