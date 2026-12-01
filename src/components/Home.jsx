@@ -54,7 +54,7 @@ const Home = () => {
           >
             <p className="intro-label">Hi, my name is</p>
             <h1 className="hero-name">Adnan</h1>
-            <h2 className="hero-title">Software Engineering Student</h2>
+            <h2 className="hero-title">Software Engineering Graduate</h2>
           </motion.div>
 
           <motion.p
@@ -63,11 +63,10 @@ const Home = () => {
             transition={{ delay: 0.4, duration: 0.8 }}
             className="hero-description"
           >
-            As a final-year student, I’m highly motivated to learn and grow in 
-            real-world software engineering environments. I focus on developing 
-            responsive, modern applications, and I enjoy exploring innovative solutions 
-            to challenging problems. I’m looking for opportunities to contribute, learn, 
-            and expand my skills in web and software development.
+            I hold a bachelor’s degree in Software Engineering and am pursuing a master’s
+            degree in Computer Science and Informatics at the University of Sarajevo’s
+            Faculty of Electrical Engineering. I enjoy building responsive web applications
+            and am looking for opportunities to contribute to software projects and grow as a developer.
           </motion.p>
 
           <motion.div
