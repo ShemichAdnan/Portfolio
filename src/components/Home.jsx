@@ -91,7 +91,7 @@ const Home = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.8, duration: 0.8 }}
             href={resume}
-            download="AdnanSemic-CV.pdf"
+            download="Adnan_Semic_CV.pdf"
             className="btn primary hero-cta"
           >
             Download CV
